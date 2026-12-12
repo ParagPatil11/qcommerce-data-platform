@@ -1,0 +1,8 @@
+astronomer-cosmos==1.16.0
+pyspark==4.3.0
+delta-spark==4.5.0
+faker==40.69.0
+psycopg[binary]==3.3.10
+duckdb==2.0.1
+pyarrow>=15
+# boto3, requests and pyyaml already ship with the Airflow image; left unpinned on purpose

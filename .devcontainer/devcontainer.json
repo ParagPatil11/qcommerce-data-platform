@@ -1,0 +1,21 @@
+{
+  "name": "qcommerce-data-platform",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "forwardPorts": [8080, 9001],
+  "portsAttributes": {
+    "8080": { "label": "Airflow UI", "onAutoForward": "notify" },
+    "9001": { "label": "MinIO console", "onAutoForward": "silent" },
+    "9000": { "label": "MinIO S3 API", "onAutoForward": "ignore" },
+    "5432": { "label": "Postgres", "onAutoForward": "ignore" }
+  },
+  "postCreateCommand": "pip install -r requirements-dev.txt && curl -fsSL https://claude.ai/install.sh | bash && make env",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff", "mtxr.sqltools", "mtxr.sqltools-driver-pg"]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+# Memory-lean local stack for a 2-core / 8 GB Codespace.
+#   make up      -> start everything
+#   make init    -> create buckets, seed the source database
+name: qcommerce
+
+x-qc-env: &qc-env
+  QC_PG_DSN: postgresql://qcommerce:qcommerce@postgres:5432/qcommerce
+  QC_S3_ENDPOINT: http://minio:9000
+  QC_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+  QC_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+  QC_STORAGE_MODE: s3
+  QC_SLACK_WEBHOOK_URL: ${QC_SLACK_WEBHOOK_URL:-}
+  QC_WEATHER_ENABLED: ${QC_WEATHER_ENABLED:-true}
+  PYTHONPATH: /opt/project
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: qcommerce
+      POSTGRES_PASSWORD: qcommerce
+      POSTGRES_DB: qcommerce
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=80"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro   # runs only on the first start (empty volume)
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qcommerce -d qcommerce"]
+      interval: 5s
+      retries: 20
+    mem_limit: 512m
+
+  minio:
+    # MinIO stopped publishing free community images in Oct 2025 (see docs/decisions.md).
+    # Chainguard publishes a free, maintained build of the same server.
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - miniodata:/data
+    ports: ["9000:9000", "9001:9001"]
+    mem_limit: 512m
+
+  airflow:
+    build: ./docker/airflow
+    image: qcommerce-airflow:local
+    # standalone = api-server + scheduler + dag-processor + triggerer in ONE container (saves ~1.5 GB)
+    command: ["standalone"]
+    user: "${AIRFLOW_UID:-50000}:0"
+    environment:
+      <<: *qc-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://qcommerce:qcommerce@postgres:5432/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__PARALLELISM: "4"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "4"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local dev only: no login screen
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
+    volumes:
+      - .:/opt/project
+      - airflow-logs:/opt/airflow/logs
+    working_dir: /opt/project
+    ports: ["8080:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    mem_limit: 3g
+
+volumes:
+  pgdata:
+  miniodata:
+  airflow-logs:
