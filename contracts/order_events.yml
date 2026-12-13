@@ -1,0 +1,18 @@
+table: order_events
+bronze_path: app/order_events
+primary_key: [event_id]
+max_reject_pct: 5
+# the mobile app renamed rider_id -> riderId (schema drift); map it back
+aliases: {riderId: rider_id}
+value_maps:
+  status: {DELIVERD: DELIVERED}
+columns:
+  event_id:    {type: string, required: true}
+  order_id:    {type: string, required: true}
+  store_id:    {type: string, required: true}
+  rider_id:    {type: string}
+  status:      {type: string, required: true, normalize: upper,
+                allowed_values: [PLACED, PACKED, DISPATCHED, DELIVERED, CANCELLED]}
+  # mixed "Z" and "+05:30" strings; casting with the session in UTC normalises both
+  event_ts:    {type: timestamp, required: true}
+  app_version: {type: string}

@@ -1,0 +1,17 @@
+table: order_items
+bronze_path: oltp/order_items
+primary_key: [order_item_id]
+max_reject_pct: 5
+columns:
+  order_item_id: {type: string, required: true}
+  order_id:      {type: string, required: true}
+  product_id:    {type: string, required: true}
+  quantity:      {type: int, required: true}
+  unit_price:    {type: "decimal(10,2)", required: true}
+  line_amount:   {type: "decimal(12,2)"}
+  item_status:   {type: string, normalize: lower, allowed_values: [fulfilled, out_of_stock]}
+  created_at:    {type: timestamp, required: true}
+  updated_at:    {type: timestamp, required: true}
+rules:
+  - {name: quantity_positive, expr: "quantity > 0", action: reject}
+  - {name: price_positive,    expr: "unit_price > 0", action: reject}

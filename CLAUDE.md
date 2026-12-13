@@ -48,10 +48,10 @@ daily price changes (SCD2), inventory CSV duplicate lines.
 
 ## Commands
 `make up` · `make init` · `make backfill DAYS=23` · `make step HOURS=24` · `make status` ·
-`make psql` · `make test` · `make lint` · `make logs` · `make down` · `make clean` (deletes data)
+`make ingest` · `make silver` · `make pipeline` · `make psql` · `make test` · `make lint` · `make logs` · `make down` · `make clean` (deletes data)
 
 ## Progress
 - [x] Day 1: Docker stack, control tables, generator with mess injection, weather extractor, tests
-- [ ] Day 2: metadata-driven ingest DAG -> Bronze; PySpark Silver (contracts, quarantine, SCD2, late events)
+- [x] Day 2: metadata-driven ingest DAG -> Bronze; PySpark Silver (contracts, quarantine, SCD2, late events)
 - [ ] Day 3: dbt Gold on DuckDB (star schema, incremental, snapshot, tests); Cosmos; master DAG via assets; alerts; recon
 - [ ] Day 4: Snowflake target, CI with dbt, README + diagram + design notes, demo

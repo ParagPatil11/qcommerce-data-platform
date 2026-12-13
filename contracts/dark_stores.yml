@@ -1,0 +1,17 @@
+# Data contract: what a valid Silver row looks like. Rows that break a `reject`
+# rule go to quarantine with the rule name; `flag` rules only tag the row.
+table: dark_stores
+bronze_path: oltp/dark_stores
+primary_key: [store_id]
+max_reject_pct: 5
+columns:
+  store_id:    {type: string, required: true}
+  store_name:  {type: string, required: true}
+  city:        {type: string, required: true, allowed_values: [Mumbai, Pune, Bengaluru, Delhi]}
+  area:        {type: string}
+  latitude:    {type: "decimal(8,5)"}
+  longitude:   {type: "decimal(8,5)"}
+  opened_date: {type: date}
+  status:      {type: string, normalize: lower}
+  created_at:  {type: timestamp, required: true}
+  updated_at:  {type: timestamp, required: true}

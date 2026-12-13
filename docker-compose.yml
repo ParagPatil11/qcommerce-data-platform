@@ -12,6 +12,7 @@ x-qc-env: &qc-env
   QC_SLACK_WEBHOOK_URL: ${QC_SLACK_WEBHOOK_URL:-}
   QC_WEATHER_ENABLED: ${QC_WEATHER_ENABLED:-true}
   PYTHONPATH: /opt/project
+  TZ: UTC
 
 services:
   postgres:
@@ -63,6 +64,7 @@ services:
     volumes:
       - .:/opt/project
       - airflow-logs:/opt/airflow/logs
+      - ivy-cache:/opt/airflow/ivy         # Spark jars (Delta, hadoop-aws), downloaded once
     working_dir: /opt/project
     ports: ["8080:8080"]
     depends_on:
@@ -76,3 +78,4 @@ volumes:
   pgdata:
   miniodata:
   airflow-logs:
+  ivy-cache:

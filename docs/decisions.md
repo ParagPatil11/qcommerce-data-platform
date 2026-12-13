@@ -61,3 +61,55 @@ Newest at the bottom.
 - One row per source in `ctl.ingest_config` (type, object, load type, watermark column,
   primary key, target path, contract, priority). One generic DAG maps a task per active row.
 - Adding a source = one config row + one contract YAML, no DAG code.
+
+## D10. Bronze for files is schema-on-read
+- JSONL events land in Bronze as one raw string per line (`raw`); CSV lands as all-string
+  columns. Parsing happens in Silver.
+- **Why:** a malformed line or a renamed field can never break ingestion or be lost;
+  Silver decides what is valid and quarantines the rest with a reason.
+- **Rejected:** parsing JSON during ingestion (a single bad line would fail the whole load).
+
+## D11. Watermark overlap on Postgres extracts
+- Extracts read `updated_at > watermark - 2 minutes`. The re-read rows are duplicates by
+  design and are removed in Silver (`dedupe_latest` + MERGE only when newer).
+- **Why:** covers rows committed late with an older `updated_at`. Cheap insurance.
+
+## D12. Data contracts in YAML, applied by one generic function
+- Each Silver table has `contracts/<table>.yml`: types, required columns, allowed values,
+  value fixes (`DELIVERD -> DELIVERED`), field aliases (`riderId -> rider_id`) and rules.
+- `reject` rules send rows to quarantine with every failed rule listed; `flag` rules keep the
+  row and tag it in `dq_flags` (a bad phone number should not delete a customer).
+- Casting uses `try_cast`: Spark 4 runs in ANSI mode, where a plain cast of a bad value
+  crashes the job instead of returning NULL.
+
+## D13. Circuit breaker on reject rate
+- If a batch rejects more than the contract's `max_reject_pct` (5 %), the rejects are written
+  to quarantine, a critical alert is logged, and the task fails **without updating Silver or
+  the watermark**. Fix upstream, rerun, and the same batch is reprocessed.
+- **Why:** a broken upstream release should stop at the Silver gate, not flow into reports.
+
+## D14. Order status rebuilt from full event history
+- `order_status_current` is recomputed for every order that received an event in the batch,
+  from all of that order's events, ordered by `event_ts` (status rank breaks ties).
+- **Why:** late and out-of-order events then correct old orders automatically. Using arrival
+  order would leave orders stuck at the wrong status.
+
+## D15. Silver incremental reads use a per-table watermark on `_ingested_at`
+- `ctl.layer_watermarks` stores the newest Bronze `_ingested_at` each Silver table has
+  processed. Each run reads only newer Bronze rows (partition pruning on `ingest_date` first).
+- Watermarks are formatted by Spark in UTC; collecting timestamps into Python would shift them
+  into the machine's local time zone.
+
+## D16. SCD Type 2 with one MERGE (staged updates)
+- Changed products are sent to MERGE twice: once with the real key (closes the current
+  version) and once with a NULL key (inserts the new version). New products insert directly.
+- A row hash over the tracked columns decides "changed"; `updated_at` alone is not enough.
+
+## D17. One ingest failure does not block the rest
+- `publish` in `dag_ingest_bronze` uses `trigger_rule="all_done"`: if the weather API is down,
+  that task fails and alerts, but orders and events still reach Silver.
+
+## D18. Spark jars downloaded at image build
+- Delta and `hadoop-aws` versions are derived from the installed packages and fetched while
+  building the image (`docker/airflow/warm_spark.py`). A version mismatch fails the build, not
+  a pipeline run, and runs never wait on Maven.

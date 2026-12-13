@@ -44,6 +44,9 @@ product version valid at order time), `fct_deliveries`, `fct_inventory_daily`, m
 `mart_store_daily_performance`, `mart_stockouts`, `mart_rider_efficiency`,
 `mart_price_elasticity`, `mart_weather_demand`.
 
+**Control tables:** `ctl.ingest_config`, `ctl.watermarks` (Bronze), `ctl.layer_watermarks` (Silver),
+`ctl.run_log`, `ctl.recon_log`, `ctl.alert_log`.
+
 ## Quality gates
 1. Ingest: count > 0, schema check (additive drift allowed), watermark moved forward.
 2. Contract (Silver): required columns, types, not-null, ranges, allowed values, uniqueness →

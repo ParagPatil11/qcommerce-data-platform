@@ -4,7 +4,7 @@ EXEC = $(DC) exec airflow
 DAYS ?= 23
 HOURS ?= 24
 
-.PHONY: help env up down restart logs init storage seed backfill step status psql test lint clean
+.PHONY: help env up down restart logs init storage seed backfill step status ingest silver pipeline psql test lint clean
 
 help:            ## list commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -40,6 +40,14 @@ step:            ## advance the simulation HOURS hours (default 24)
 
 status:          ## sim clock and row counts
 	$(EXEC) python -m generator status
+
+ingest:          ## Bronze: ingest all active sources from ctl.ingest_config
+	$(EXEC) python -m ingestion.runner
+
+silver:          ## Silver: run all PySpark jobs (GROUP=dims|facts|events to run one group)
+	$(EXEC) python -m spark_jobs.silver $(if $(GROUP),--group $(GROUP),)
+
+pipeline: step ingest silver  ## one full cycle from the command line
 
 psql:            ## open psql on the source database
 	$(DC) exec postgres psql -U qcommerce -d qcommerce

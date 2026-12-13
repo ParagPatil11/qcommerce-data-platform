@@ -9,6 +9,7 @@ from common.settings import BUCKETS, Settings, get_settings
 
 
 class ObjectStore(Protocol):
+    def put_bytes(self, bucket: str, key: str, data: bytes) -> None: ...
     def put_text(self, bucket: str, key: str, text: str) -> None: ...
     def list_keys(self, bucket: str, prefix: str = "") -> list[str]: ...
     def get_text(self, bucket: str, key: str) -> str: ...
@@ -18,10 +19,13 @@ class LocalStore:
     def __init__(self, root: str):
         self.root = Path(root)
 
-    def put_text(self, bucket: str, key: str, text: str) -> None:
+    def put_bytes(self, bucket: str, key: str, data: bytes) -> None:
         path = self.root / bucket / key
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(data)
+
+    def put_text(self, bucket: str, key: str, text: str) -> None:
+        self.put_bytes(bucket, key, text.encode("utf-8"))
 
     def list_keys(self, bucket: str, prefix: str = "") -> list[str]:
         base = self.root / bucket
@@ -48,8 +52,11 @@ class S3Store:
             config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 5}),
         )
 
+    def put_bytes(self, bucket: str, key: str, data: bytes) -> None:
+        self.client.put_object(Bucket=bucket, Key=key, Body=data)
+
     def put_text(self, bucket: str, key: str, text: str) -> None:
-        self.client.put_object(Bucket=bucket, Key=key, Body=text.encode("utf-8"))
+        self.put_bytes(bucket, key, text.encode("utf-8"))
 
     def list_keys(self, bucket: str, prefix: str = "") -> list[str]:
         keys: list[str] = []

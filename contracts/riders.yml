@@ -1,0 +1,13 @@
+table: riders
+bronze_path: oltp/riders
+primary_key: [rider_id]
+max_reject_pct: 5
+columns:
+  rider_id:     {type: string, required: true}
+  full_name:    {type: string}
+  store_id:     {type: string, required: true}
+  vehicle_type: {type: string, normalize: lower, allowed_values: [bike, ev_scooter, cycle]}
+  joined_date:  {type: date}
+  is_active:    {type: boolean}
+  created_at:   {type: timestamp, required: true}
+  updated_at:   {type: timestamp, required: true}

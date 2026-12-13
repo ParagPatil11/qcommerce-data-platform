@@ -1,0 +1,18 @@
+table: weather_hourly
+bronze_path: external/weather
+primary_key: [city, observed_hour_utc]
+max_reject_pct: 5
+columns:
+  city:                 {type: string, required: true}
+  latitude:             {type: double}
+  longitude:            {type: double}
+  observed_hour_utc:    {type: timestamp, required: true}
+  extracted_at:         {type: timestamp, required: true}
+  temperature_2m:       {type: double}
+  precipitation:        {type: double}
+  rain:                 {type: double}
+  relative_humidity_2m: {type: double}
+  wind_speed_10m:       {type: double}
+  weather_code:         {type: int}
+rules:
+  - {name: precipitation_not_negative, expr: "precipitation >= 0 OR precipitation IS NULL", action: reject}

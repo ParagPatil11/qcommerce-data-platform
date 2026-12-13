@@ -1,0 +1,13 @@
+table: inventory_daily
+bronze_path: stores/inventory
+primary_key: [store_id, product_id, snapshot_date]
+max_reject_pct: 5
+columns:
+  store_id:      {type: string, required: true}
+  product_id:    {type: string, required: true}
+  snapshot_date: {type: date, required: true}
+  on_hand_qty:   {type: int, required: true}
+  par_level:     {type: int}
+  counted_at:    {type: timestamp}
+rules:
+  - {name: stock_not_negative, expr: "on_hand_qty >= 0", action: reject}

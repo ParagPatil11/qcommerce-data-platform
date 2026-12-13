@@ -15,4 +15,11 @@ RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" -r /tmp/requ
 RUN python -m venv /opt/airflow/dbt_venv \
  && /opt/airflow/dbt_venv/bin/pip install --no-cache-dir dbt-core==1.12.8 dbt-duckdb==1.11.1
 
+# Download the Delta + hadoop-aws jars once, at build time. If the versions do not
+# fit together, the build fails here instead of the first pipeline run.
+# The ivy folder is group-writable (gid 0) because the container runs as your uid.
+ENV QC_IVY_DIR=/opt/airflow/ivy
+COPY warm_spark.py /tmp/warm_spark.py
+RUN mkdir -p ${QC_IVY_DIR} && python /tmp/warm_spark.py && chmod -R g+rwX ${QC_IVY_DIR}
+
 WORKDIR /opt/project

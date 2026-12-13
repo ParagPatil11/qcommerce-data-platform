@@ -1,0 +1,23 @@
+table: orders
+bronze_path: oltp/orders
+primary_key: [order_id]
+max_reject_pct: 5
+columns:
+  order_id:       {type: string, required: true}
+  customer_id:    {type: bigint, required: true}
+  store_id:       {type: string, required: true}
+  rider_id:       {type: string}
+  order_ts:       {type: timestamp, required: true}
+  status:         {type: string, required: true, normalize: upper,
+                   allowed_values: [PLACED, PACKED, DISPATCHED, DELIVERED, CANCELLED]}
+  item_count:     {type: int}
+  order_amount:   {type: "decimal(12,2)"}
+  payment_method: {type: string, normalize: upper}
+  cancel_reason:  {type: string}
+  # schema drift: column appears in the source on sim day 3. Declared here so the
+  # Silver schema is stable from day 0 (NULL before the app started sending it).
+  promo_code:     {type: string}
+  created_at:     {type: timestamp, required: true}
+  updated_at:     {type: timestamp, required: true}
+rules:
+  - {name: amount_not_negative, expr: "order_amount >= 0", action: reject}

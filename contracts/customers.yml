@@ -1,0 +1,18 @@
+table: customers
+bronze_path: oltp/customers
+primary_key: [customer_id]
+max_reject_pct: 5
+columns:
+  customer_id: {type: bigint, required: true}
+  full_name:   {type: string}
+  email:       {type: string}
+  phone:       {type: string}
+  city:        {type: string}
+  signup_ts:   {type: timestamp}
+  is_deleted:  {type: boolean, required: true}
+  created_at:  {type: timestamp, required: true}
+  updated_at:  {type: timestamp, required: true}
+rules:
+  # a broken phone number should not throw the whole customer away: tag it instead
+  - {name: invalid_phone, expr: "phone RLIKE '^\\\\+91[6-9][0-9]{9}$'", action: flag}
+  - {name: invalid_email, expr: "email LIKE '%@%.%'", action: flag}

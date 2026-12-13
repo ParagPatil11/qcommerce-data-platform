@@ -1,0 +1,18 @@
+table: products
+bronze_path: oltp/products
+primary_key: [product_id]
+max_reject_pct: 5
+scd2_tracked_columns: [product_name, category, brand, mrp, selling_price, is_active]
+columns:
+  product_id:    {type: string, required: true}
+  product_name:  {type: string, required: true}
+  category:      {type: string, required: true}
+  brand:         {type: string}
+  mrp:           {type: "decimal(10,2)", required: true}
+  selling_price: {type: "decimal(10,2)", required: true}
+  is_active:     {type: boolean}
+  created_at:    {type: timestamp, required: true}
+  updated_at:    {type: timestamp, required: true}
+rules:
+  - {name: price_positive,       expr: "selling_price > 0", action: reject}
+  - {name: price_not_above_mrp,  expr: "selling_price <= mrp", action: reject}
