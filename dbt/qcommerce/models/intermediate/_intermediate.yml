@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: int_orders_enriched
+    description: Order header + event-based lifecycle and timing breakdown.
+  - name: int_order_items_priced
+    description: Order lines with a point-in-time join to the SCD2 product version.
+  - name: int_weather_daily
+    description: Daily rainfall and temperature per city (IST day).

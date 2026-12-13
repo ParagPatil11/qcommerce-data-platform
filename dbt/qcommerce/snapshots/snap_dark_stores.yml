@@ -1,0 +1,9 @@
+# dbt's own SCD2 feature, on store attributes. Products get SCD2 in Spark (MERGE);
+# stores use dbt snapshots, so the project shows both approaches side by side.
+snapshots:
+  - name: snap_dark_stores
+    relation: source('silver', 'dark_stores')
+    config:
+      unique_key: store_id
+      strategy: check
+      check_cols: [store_name, area, status]

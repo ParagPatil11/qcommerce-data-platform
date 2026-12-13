@@ -34,6 +34,8 @@ def _base_builder(app_name: str) -> SparkSession.Builder:
         .config("spark.driver.memory", os.getenv("QC_SPARK_DRIVER_MEMORY", "1200m"))
         .config("spark.sql.shuffle.partitions", "4")
         .config("spark.sql.session.timeZone", "UTC")      # all timestamps normalised to UTC
+        # store timestamps as UTC-adjusted INT64 (not legacy INT96) so DuckDB reads them as TIMESTAMPTZ
+        .config("spark.sql.parquet.outputTimestampType", "TIMESTAMP_MICROS")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.adaptive.enabled", "true")
     )

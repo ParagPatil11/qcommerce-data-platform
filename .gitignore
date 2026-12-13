@@ -14,3 +14,4 @@ dbt/**/logs/
 *.duckdb
 *.duckdb.wal
 .venv/
+dbt/**/.user.yml

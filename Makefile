@@ -4,7 +4,7 @@ EXEC = $(DC) exec airflow
 DAYS ?= 23
 HOURS ?= 24
 
-.PHONY: help env up down restart logs init storage seed backfill step status ingest silver pipeline psql test lint clean
+.PHONY: help env up down restart logs init storage seed backfill step status ingest silver gold recon docs pipeline psql test lint clean
 
 help:            ## list commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -47,7 +47,18 @@ ingest:          ## Bronze: ingest all active sources from ctl.ingest_config
 silver:          ## Silver: run all PySpark jobs (GROUP=dims|facts|events to run one group)
 	$(EXEC) python -m spark_jobs.silver $(if $(GROUP),--group $(GROUP),)
 
-pipeline: step ingest silver  ## one full cycle from the command line
+DBT = $(EXEC) bash -c 'mkdir -p /opt/project/data/warehouse && cd dbt/qcommerce && /opt/airflow/dbt_venv/bin/dbt $(1) --profiles-dir .'
+
+gold:            ## Gold: dbt build (models + snapshot + tests) on DuckDB
+	$(call DBT,build)
+
+recon:           ## Silver vs Gold reconciliation -> ctl.recon_log
+	$(EXEC) python -m quality.recon
+
+docs:            ## generate dbt docs (open target/index.html, or serve on port 8081)
+	$(call DBT,docs generate)
+
+pipeline: step ingest silver gold recon  ## one full cycle from the command line
 
 psql:            ## open psql on the source database
 	$(DC) exec postgres psql -U qcommerce -d qcommerce

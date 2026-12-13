@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar (IST dates).
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_store
+    description: One row per dark store.
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+      - name: city
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Mumbai, Pune, Bengaluru, Delhi]}
+
+  - name: dim_rider
+    columns:
+      - name: rider_id
+        data_tests: [unique, not_null]
+      - name: store_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_store'), field: store_id}
+
+  - name: dim_customer
+    description: Current customer view; soft-deleted customers kept with personal fields blanked.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: SCD Type 2 product dimension, one row per version.
+    columns:
+      - name: product_sk
+        data_tests: [unique, not_null]
+      - name: selling_price
+        data_tests:
+          - expect_between:
+              arguments: {min_value: 0.01}
+
+  - name: fct_orders
+    description: One row per order with lifecycle timings and SLA flag (incremental).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: store_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_store'), field: store_id}
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_id}
+              config: {severity: warn}   # a brand-new customer can arrive a batch after their order
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [PLACED, PACKED, DISPATCHED, DELIVERED, CANCELLED]}
+      - name: delivery_minutes
+        data_tests:
+          - expect_between:
+              arguments: {min_value: 0, max_value: 180}
+      - name: gmv
+        data_tests:
+          - expect_between:
+              arguments: {min_value: 0}
+
+  - name: fct_order_items
+    description: One row per order line, joined to the product version valid at order time (incremental).
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: quantity
+        data_tests:
+          - expect_between:
+              arguments: {min_value: 1}
+      - name: product_sk
+        description: NULL only if no product version covers the order time.
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+          - relationships:
+              arguments: {to: ref('dim_product'), field: product_sk}
+
+  - name: fct_deliveries
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: fct_inventory_daily
+    columns:
+      - name: inventory_key
+        data_tests: [unique, not_null]
+      - name: on_hand_qty
+        data_tests:
+          - expect_between:
+              arguments: {min_value: 0}

@@ -187,7 +187,8 @@ def build_order_status_current(spark: SparkSession, batch_id: str, conn, dag_id:
             stats.rows_read = touched.count()
             if stats.rows_read:
                 stats.watermark_to = _max_ts_string(new, "_ingested_at")
-                snapshot = transforms.order_status_snapshot(events.join(touched, "order_id"))
+                snapshot = (transforms.order_status_snapshot(events.join(touched, "order_id"))
+                            .withColumn("_rebuilt_at", F.current_timestamp()))   # lets Gold pick up late fixes
                 writers.upsert(spark, snapshot, target, ["order_id"])
                 stats.rows_written = stats.rows_read
     except Exception as exc:

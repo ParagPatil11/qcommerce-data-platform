@@ -1,0 +1,37 @@
+name: qcommerce
+version: "1.0.0"
+profile: qcommerce
+
+flags:
+  send_anonymous_usage_stats: false
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # How dbt reads a Silver table. {name} is filled in by dbt-duckdb with the table name.
+  # Default: Delta tables in MinIO. Tests/CI override this to read local Parquet.
+  silver_location: "delta_scan('{{ env_var('QC_SILVER_ROOT', 's3://silver') }}/{name}')"
+  sla_minutes: 10
+  rainy_day_mm: 5
+
+models:
+  qcommerce:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: gold
+
+snapshots:
+  qcommerce:
+    +schema: snapshots

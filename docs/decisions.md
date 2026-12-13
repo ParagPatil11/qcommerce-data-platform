@@ -113,3 +113,52 @@ Newest at the bottom.
 - Delta and `hadoop-aws` versions are derived from the installed packages and fetched while
   building the image (`docker/airflow/warm_spark.py`). A version mismatch fails the build, not
   a pipeline run, and runs never wait on Maven.
+
+## D19. dbt reads Silver Delta tables in place (no copy into the warehouse)
+- dbt-duckdb sources point at `delta_scan('s3://silver/<table>')` through one variable,
+  `silver_location`. Staging models are views over those scans; marts are DuckDB tables.
+- The same variable switches the project to local Parquet for tests and CI, so the models are
+  tested without MinIO.
+
+## D20. IST conversion in one macro, dispatched per warehouse
+- Silver is UTC; reports are by India day/hour. `to_ist()` and `minutes_between()` use
+  `adapter.dispatch`, with DuckDB and Snowflake versions, so the models are warehouse-agnostic.
+- `to_ist()` casts to TIMESTAMPTZ first: a naive UTC timestamp passed straight to `timezone()`
+  would be read as Kolkata local time and shifted the wrong way.
+
+## D21. Point-in-time join to the SCD2 product dimension
+- `fct_order_items` joins each line to the product version where
+  `valid_from <= order_ts < valid_to`, and stores that version's `product_sk`.
+- The first version of each product is stretched back to `created_at`, because history
+  tracking started at the first Silver load, after the product already existed.
+
+## D22. Incremental facts keyed on "what changed in Silver"
+- `fct_orders` rebuilds orders whose Silver row was re-ingested OR whose event-based status was
+  rebuilt (`_rebuilt_at`), using `delete+insert` on `order_id`. A late event therefore updates an
+  old order in Gold too, not only in Silver.
+
+## D23. Two SCD2 implementations, on purpose
+- Products: Spark + Delta MERGE (high-churn attribute, engineered in the pipeline).
+- Dark stores: a dbt snapshot (`snap_dark_stores`, check strategy). Shows both approaches and
+  when each fits.
+
+## D24. Own generic tests instead of dbt packages
+- `expect_between` (range check) is a 10-line generic test in `tests/generic/`. Fewer external
+  packages means nothing to download at run time and nothing to break on upgrade.
+- Singular tests cover cross-row rules: no delivery before placement, SCD2 versions never
+  overlap, store mart GMV equals the order fact.
+
+## D25. Cosmos renders dbt inside Airflow, one task per model
+- `TestBehavior.BUILD`: each task runs `dbt build` for its model, so the model's tests run right
+  after it, and a failed test stops everything downstream of that model only.
+- DuckDB has a single writer, so `dag_gold_dbt` runs one task at a time.
+
+## D26. Reconciliation between layers, separate from dbt tests
+- dbt tests check rules inside a model. `quality/recon.py` checks the layers still agree:
+  order and line counts, and delivered GMV, Silver vs Gold. Results go to `ctl.recon_log`; any
+  `fail` fails the DAG and alerts.
+
+## D27. Data-aware scheduling
+- Only `dag_master_daily` runs on a clock. It simulates the day and triggers ingestion; Silver
+  and Gold start when their input asset (`bronze`, `silver`) is updated. Any layer can be rerun on
+  its own without the clock.

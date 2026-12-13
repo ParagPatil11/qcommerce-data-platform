@@ -4,8 +4,8 @@ End-to-end, metadata-driven data platform for **QuickBasket**, a fictional 10-mi
 delivery company. Built with **Airflow, PySpark + Delta Lake, dbt (DuckDB and Snowflake),
 Postgres and MinIO**, running free in GitHub Codespaces.
 
-> Status: Days 1–2 of 4 done — infrastructure, synthetic data generator, metadata-driven Bronze
-> ingestion and PySpark/Delta Silver layer with data contracts. Next: dbt Gold layer.
+> Status: Days 1–3 of 4 done — synthetic sources, metadata-driven Bronze ingestion, PySpark/Delta
+> Silver with data contracts, dbt Gold star schema + business marts, end-to-end orchestration.
 
 ## Architecture
 ```
@@ -30,10 +30,10 @@ Details: [docs/blueprint.md](docs/blueprint.md) · decisions: [docs/decisions.md
 3. Open the **Ports** tab: Airflow UI on 8080 (no login in local dev), MinIO console on 9001
    (minioadmin / minioadmin).
 4. Run the pipeline:
-   * in Airflow: trigger `dag_ingest_bronze`; when it finishes it triggers `dag_silver` automatically
-   * or from the terminal: `make ingest` then `make silver`
-5. Advance the world one day and repeat: `make step HOURS=24` (or trigger `dag_generate_data`).
-   `make pipeline` does step + ingest + silver in one go.
+   * in Airflow: trigger `dag_master_daily` (or just `dag_ingest_bronze`). Silver and Gold start
+     by themselves when their input data updates.
+   * or from the terminal: `make ingest`, `make silver`, `make gold`, `make recon`
+5. Advance the world and repeat: `make pipeline` = one simulated day through every layer.
 
 Stop the codespace when you are not using it — free hours only count while it runs.
 
@@ -51,6 +51,21 @@ the full list and `docs/decisions.md` (D4–D6) for how the simulation clock wor
   quarantines bad rows with the reason, dedupes, and writes Delta tables with MERGE; products keep
   full price history (SCD Type 2); order status is rebuilt from event time, so late events fix old
   orders. A batch rejecting more than 5 % stops before touching Silver.
+* **Gold** (`dag_gold_dbt`, triggered by the `silver` asset): dbt on DuckDB, rendered in Airflow by
+  Cosmos (one task per model, tests right after each model). Star schema (`dim_*`, `fct_*`) plus
+  one mart per business question, then a Silver-vs-Gold reconciliation into `ctl.recon_log`.
+
+| Business question | Mart |
+| --- | --- |
+| Are we delivering in 10 minutes? | `gold.mart_store_daily_performance` (`sla_met_pct`) |
+| What runs out of stock, and what does it cost? | `gold.mart_stockouts` |
+| How do stores compare? | `gold.mart_store_daily_performance` |
+| How productive are riders? | `gold.mart_rider_efficiency` |
+| How do price changes affect sales? | `gold.mart_price_elasticity` |
+| Does rain change demand and delivery time? | `gold.mart_weather_demand` |
+
+Query Gold: `make gold` builds it into `data/warehouse/qcommerce.duckdb`; open that file with any
+DuckDB client (or `duckdb data/warehouse/qcommerce.duckdb` in the Codespace).
 
 Inspect it: `make psql`, then
 ```sql
@@ -64,7 +79,8 @@ SELECT * FROM ctl.layer_watermarks;
 generator/   synthetic source data            common/      settings + object storage
 ingestion/   Bronze: config-driven extractors spark_jobs/  Silver: PySpark + Delta jobs
 contracts/   one YAML contract per table      dags/        Airflow DAGs
-dbt/         dbt project (Day 3)              sql/init/    DDL: oltp, sim, ctl
+dbt/         dbt project: Gold layer          sql/init/    DDL: oltp, sim, ctl
+quality/     Silver vs Gold reconciliation
 tests/       pytest                           docs/        blueprint, decisions
 ```
 
