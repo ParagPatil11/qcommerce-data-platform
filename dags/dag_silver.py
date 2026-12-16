@@ -5,7 +5,7 @@ between them on a small machine):
   dims   -> dark_stores, riders, customers, products (SCD2)
   facts  -> orders, order_items, inventory_daily, weather_hourly
   events -> order_events, then order_status_current (rebuilt from full history)
-Updates the `silver` asset when done, which triggers dbt (Day 3).
+Updates the `silver` asset when done, which triggers dag_gold_dbt.
 """
 
 from __future__ import annotations

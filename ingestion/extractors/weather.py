@@ -1,7 +1,7 @@
 """Open-Meteo weather extractor (free, no API key).
 
 Used twice:
-* by the ingest DAG (Day 2) to land hourly weather per city into Bronze;
+* by the ingest DAG to land hourly weather per city into Bronze;
 * by the data generator, to make rainy days busier and slower.
 
 Docs: https://open-meteo.com/en/docs

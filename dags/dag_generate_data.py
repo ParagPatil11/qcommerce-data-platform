@@ -1,7 +1,7 @@
 """Advance the simulated QuickBasket world by N hours.
 
 Trigger manually from the UI (set `hours` in the trigger form) or let the
-master DAG (Day 3) call it before each ingest run. Each run is one database
+master DAG (`dag_master_daily`) call it before each ingest run. Each run is one database
 transaction plus a set of landing files, so retries are safe.
 """
 

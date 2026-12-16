@@ -14,7 +14,7 @@ Full blueprint: `docs/blueprint.md`.
 - Airflow 3.4.1, `airflow standalone`, LocalExecutor, TaskFlow API (`from airflow.sdk import dag, task`).
 - PySpark 4.3.0 local mode + delta-spark 4.5.0 (Bronze -> Silver).
 - dbt-core 1.12.8 + dbt-duckdb 1.11.1 in `/opt/airflow/dbt_venv` (Silver -> Gold); Cosmos 1.16.0 runs dbt in Airflow.
-- Snowflake trial as a second dbt target (Day 4 only).
+- Snowflake as an optional second dbt target (`--target snowflake`, see docs/snowflake.md).
 
 ## Layout
 - `generator/` synthetic source data (`python -m generator --help`). `sim.py` is pure logic.
@@ -50,8 +50,9 @@ daily price changes (SCD2), inventory CSV duplicate lines.
 `make up` · `make init` · `make backfill DAYS=23` · `make step HOURS=24` · `make status` ·
 `make ingest` · `make silver` · `make gold` · `make recon` · `make pipeline` · `make psql` · `make test` · `make lint` · `make logs` · `make down` · `make clean` (deletes data)
 
-## Progress
-- [x] Day 1: Docker stack, control tables, generator with mess injection, weather extractor, tests
-- [x] Day 2: metadata-driven ingest DAG -> Bronze; PySpark Silver (contracts, quarantine, SCD2, late events)
-- [x] Day 3: dbt Gold on DuckDB (star schema, incremental, snapshot, tests); Cosmos; master DAG via assets; alerts; recon
-- [x] Day 4: Snowflake target, CI with dbt, README + diagrams + runbook (demo recording: manual)
+## Status
+- [x] Docker stack, control tables, simulator with injected data problems, weather extractor
+- [x] Metadata-driven Bronze ingestion; PySpark + Delta Silver (contracts, quarantine, SCD2, late events)
+- [x] dbt Gold on DuckDB (star schema, incremental, snapshot, tests); Cosmos; asset-driven DAGs; alerts; reconciliation
+- [x] Snowflake target, CI with dbt on sample data, architecture docs and runbook
+- [ ] Roadmap: see README (log-based CDC, file manifest, streaming, Iceberg, lineage)

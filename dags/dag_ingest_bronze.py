@@ -32,7 +32,7 @@ DEFAULT_ARGS = {
 
 @dag(
     dag_id="dag_ingest_bronze",
-    schedule=None,              # started by dag_master (Day 3) or manually
+    schedule=None,              # started by dag_master_daily or manually
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,          # two runs reading the same watermark would double-load

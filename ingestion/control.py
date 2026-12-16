@@ -16,7 +16,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-# Created at runtime so an existing database (initialised before Day 2) also gets it.
+# Created at runtime so an existing database (initialised by an older version of sql/init) also gets it.
 LAYER_WATERMARKS_DDL = """
 CREATE TABLE IF NOT EXISTS ctl.layer_watermarks (
     layer            TEXT NOT NULL,              -- silver / gold
