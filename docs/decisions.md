@@ -162,3 +162,10 @@ Newest at the bottom.
 - Only `dag_master_daily` runs on a clock. It simulates the day and triggers ingestion; Silver
   and Gold start when their input asset (`bronze`, `silver`) is updated. Any layer can be rerun on
   its own without the clock.
+
+## D28. Portable SQL and a committed sample dataset for CI
+- Engine-specific SQL lives in small dispatched macros (`count_if`, `percentile`,
+  `iso_day_of_week`, `to_ist`, `minutes_between`), so the same models run on DuckDB and Snowflake.
+- `dbt/qcommerce/ci_fixture/` holds two simulated days of Silver output (~1.4 MB Parquet). CI builds
+  every model, the snapshot and all tests against it, then reruns the incremental models, with no
+  Docker, MinIO or Spark needed.

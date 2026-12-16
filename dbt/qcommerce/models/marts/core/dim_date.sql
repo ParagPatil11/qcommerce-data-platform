@@ -21,7 +21,6 @@ select
     extract(year from date_day)                              as year,
     extract(month from date_day)                             as month,
     extract(day from date_day)                               as day_of_month,
-    extract(isodow from date_day)                            as iso_day_of_week,
-    strftime(date_day, '%a')                                 as day_name,
-    extract(isodow from date_day) in (6, 7)                  as is_weekend
+    {{ iso_day_of_week('date_day') }}                        as iso_day_of_week,
+    {{ iso_day_of_week('date_day') }} in (6, 7)              as is_weekend
 from days

@@ -19,6 +19,17 @@ qcommerce:
           url_style: path
           use_ssl: false
           region: us-east-1
+    # Same models on Snowflake (free trial). Load Silver first: make snowflake-load
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'not-set') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'not-set') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', 'not-set') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'QUICKBASKET') }}"
+      schema: gold
+      threads: 4
     # Unit tests / CI: local DuckDB file reading Parquet (no MinIO, no Delta extension)
     ci:
       type: duckdb

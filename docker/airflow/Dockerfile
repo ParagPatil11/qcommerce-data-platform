@@ -13,7 +13,8 @@ COPY requirements-airflow.txt /tmp/requirements-airflow.txt
 RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" -r /tmp/requirements-airflow.txt
 
 RUN python -m venv /opt/airflow/dbt_venv \
- && /opt/airflow/dbt_venv/bin/pip install --no-cache-dir dbt-core==1.12.8 dbt-duckdb==1.11.1
+ && /opt/airflow/dbt_venv/bin/pip install --no-cache-dir dbt-core==1.12.8 dbt-duckdb==1.11.1 \
+      dbt-snowflake==1.12.6 "snowflake-connector-python[pandas]>=4.2,<6"
 
 # Download the Delta + hadoop-aws jars once, at build time. If the versions do not
 # fit together, the build fails here instead of the first pipeline run.

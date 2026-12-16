@@ -2,13 +2,15 @@ version: 2
 
 sources:
   - name: silver
+    schema: silver   # used on Snowflake; on DuckDB the external_location below is used instead
     description: Clean Delta tables written by the PySpark Silver jobs (spark_jobs/silver.py).
-    meta:
-      external_location: "{{ var('silver_location') }}"
-    loaded_at_field: _ingested_at
-    freshness:
-      warn_after: {count: 26, period: hour}
-      error_after: {count: 50, period: hour}
+    config:
+      meta:
+        external_location: "{{ var('silver_location') }}"
+      loaded_at_field: _ingested_at
+      freshness:
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 50, period: hour}
     tables:
       - name: dark_stores
       - name: riders
@@ -20,7 +22,9 @@ sources:
       - name: order_events
       - name: order_status_current
         description: One row per order, rebuilt from the full event history.
-        loaded_at_field: _rebuilt_at
+        config:
+          loaded_at_field: _rebuilt_at
       - name: inventory_daily
       - name: weather_hourly
-        freshness: null   # external API; a gap here should not block the pipeline
+        config:
+          freshness: null   # external API; a gap here should not block the pipeline

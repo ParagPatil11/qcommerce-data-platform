@@ -4,12 +4,12 @@ with orders as (
         store_id,
         order_date_ist,
         count(*)                                                   as orders_placed,
-        count(*) filter (where is_delivered)                       as orders_delivered,
-        count(*) filter (where is_cancelled)                       as orders_cancelled,
+        {{ count_if('is_delivered') }}                            as orders_delivered,
+        {{ count_if('is_cancelled') }}                            as orders_cancelled,
         sum(gmv)                                                   as gmv,
         round(avg(case when is_delivered then order_amount end), 2) as avg_order_value,
         round(avg(delivery_minutes), 2)                            as avg_delivery_minutes,
-        round(quantile_cont(delivery_minutes, 0.9), 2)             as p90_delivery_minutes,
+        round({{ percentile('delivery_minutes', 0.9) }}, 2)          as p90_delivery_minutes,
         round(avg(pick_minutes), 2)                                as avg_pick_minutes,
         round(100.0 * avg(case when is_sla_met then 1.0 when is_delivered then 0.0 end), 1) as sla_met_pct
     from {{ ref('fct_orders') }}
@@ -20,7 +20,7 @@ lines as (
     select
         store_id,
         order_date_ist,
-        count(*) filter (where not is_fulfilled)  as out_of_stock_lines,
+        {{ count_if('not is_fulfilled') }}       as out_of_stock_lines,
         sum(lost_revenue)                         as lost_revenue
     from {{ ref('fct_order_items') }}
     group by 1, 2

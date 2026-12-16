@@ -17,4 +17,4 @@ union all
 select product_id, null, null, null
 from {{ ref('dim_product') }}
 group by product_id
-having count(*) filter (where is_current) <> 1
+having {{ count_if('is_current') }} <> 1

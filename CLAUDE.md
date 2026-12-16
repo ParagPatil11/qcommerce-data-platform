@@ -54,4 +54,4 @@ daily price changes (SCD2), inventory CSV duplicate lines.
 - [x] Day 1: Docker stack, control tables, generator with mess injection, weather extractor, tests
 - [x] Day 2: metadata-driven ingest DAG -> Bronze; PySpark Silver (contracts, quarantine, SCD2, late events)
 - [x] Day 3: dbt Gold on DuckDB (star schema, incremental, snapshot, tests); Cosmos; master DAG via assets; alerts; recon
-- [ ] Day 4: Snowflake target, CI with dbt, README + diagram + design notes, demo
+- [x] Day 4: Snowflake target, CI with dbt, README + diagrams + runbook (demo recording: manual)

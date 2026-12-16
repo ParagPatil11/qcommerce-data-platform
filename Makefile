@@ -4,7 +4,7 @@ EXEC = $(DC) exec airflow
 DAYS ?= 23
 HOURS ?= 24
 
-.PHONY: help env up down restart logs init storage seed backfill step status ingest silver gold recon docs pipeline psql test lint clean
+.PHONY: help env up down restart logs init storage seed backfill step status ingest silver gold recon docs snowflake-load gold-snowflake pipeline psql test lint clean
 
 help:            ## list commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -57,6 +57,12 @@ recon:           ## Silver vs Gold reconciliation -> ctl.recon_log
 
 docs:            ## generate dbt docs (open target/index.html, or serve on port 8081)
 	$(call DBT,docs generate)
+
+snowflake-load:  ## copy Silver into Snowflake (needs SNOWFLAKE_* variables, see docs/snowflake.md)
+	$(EXEC) /opt/airflow/dbt_venv/bin/python scripts/load_silver_to_snowflake.py
+
+gold-snowflake:  ## run the same dbt project on Snowflake
+	$(call DBT,build --target snowflake)
 
 pipeline: step ingest silver gold recon  ## one full cycle from the command line
 

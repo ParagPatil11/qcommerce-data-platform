@@ -6,7 +6,7 @@ select
     r.vehicle_type,
     d.order_date_ist,
     count(*)                                                       as deliveries,
-    count(*) filter (where not d.is_sla_met)                       as late_deliveries,
+    {{ count_if('not d.is_sla_met') }}                            as late_deliveries,
     round(avg(d.travel_minutes), 2)                                as avg_travel_minutes,
     round({{ minutes_between('min(o.dispatched_ts)', 'max(o.delivered_ts)') }} / 60.0, 2) as active_hours,
     round(count(*) / nullif({{ minutes_between('min(o.dispatched_ts)', 'max(o.delivered_ts)') }} / 60.0, 0), 2)
